@@ -1,6 +1,6 @@
 # Eternal Showcase Bot
 
-Record a macro, then play it back for clean level showcases. Built for Geode v5 / GD 2.2091.
+Record a macro, then play it back for clean level showcases. Built for Geode v6 / GD 2.2091.
 
 ## Use
 Pause in a level and you'll see five buttons along the bottom:

@@ -125,8 +125,8 @@ class $modify(BotPlayLayer, PlayLayer) {
         CCLabelBMFont* status = nullptr;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         auto& b = Bot::get();
         int id = level->m_levelID.value();
