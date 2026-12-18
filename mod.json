@@ -1,0 +1,34 @@
+{
+	"geode": "5.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "eternal.showcase-bot",
+	"name": "Eternal Showcase Bot",
+	"version": "v1.1.0",
+	"developer": "eternal",
+	"description": "Record and play back macros to showcase levels.",
+	"settings": {
+		"auto-load": {
+			"type": "bool",
+			"default": true,
+			"name": "Auto-load Macro",
+			"description": "Load the saved macro for a level when you open it."
+		},
+		"show-status": {
+			"type": "bool",
+			"default": true,
+			"name": "Show Status While Recording",
+			"description": "Shows a small REC label. It is always hidden during playback so showcases stay clean."
+		},
+		"block-input": {
+			"type": "bool",
+			"default": true,
+			"name": "Block Your Input During Playback",
+			"description": "Ignores your own clicks while a macro plays."
+		}
+	}
+}
