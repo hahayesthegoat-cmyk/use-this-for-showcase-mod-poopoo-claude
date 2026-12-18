@@ -29,11 +29,12 @@ struct Bot {
         return b;
     }
 
-    auto pathFor(int id) {
-        return Mod::get()->getSaveDir() / "macros" / fmt::format("{}.json", id);
+    auto pathFor(int id, bool autosave = false) {
+        return Mod::get()->getSaveDir() / "macros" /
+            fmt::format(autosave ? "{}.autosave.json" : "{}.json", id);
     }
 
-    bool save(int id) {
+    bool save(int id, bool autosave = false) {
         auto dir = Mod::get()->getSaveDir() / "macros";
         (void)file::createDirectoryAll(dir);
 
@@ -51,11 +52,13 @@ struct Bot {
             {"level", id},
             {"inputs", arr},
         });
-        return file::writeString(pathFor(id), root.dump()).isOk();
+        return file::writeString(pathFor(id, autosave), root.dump()).isOk();
     }
 
+    // loads the finished macro, or falls back to the autosave
     bool load(int id) {
         auto res = file::readJson(pathFor(id));
+        if (!res) res = file::readJson(pathFor(id, true));
         if (!res) return false;
         auto json = res.unwrap();
 
@@ -160,10 +163,31 @@ class $modify(BotPlayLayer, PlayLayer) {
         if (b.state == State::Recording) {
             // practice mode: throw away inputs after the checkpoint
             std::erase_if(b.inputs, [f](Input const& in) { return in.frame >= f; });
+            if (!b.inputs.empty()) b.save(b.levelID, true); // backup on every respawn
         }
         else if (b.state == State::Playing) {
             b.seek(f);
         }
+    }
+
+    void levelComplete() {
+        auto& b = Bot::get();
+        if (b.state == State::Recording && !b.inputs.empty()) {
+            bool ok = b.save(b.levelID);
+            b.state = State::Off;
+            Notification::create(ok ? "Macro auto-saved!" : "Auto-save failed",
+                ok ? NotificationIcon::Success : NotificationIcon::Error)->show();
+        }
+        PlayLayer::levelComplete();
+    }
+
+    void onQuit() {
+        auto& b = Bot::get();
+        if (b.state == State::Recording && !b.inputs.empty()) {
+            b.save(b.levelID, true);
+            Notification::create("Recording backed up", NotificationIcon::Info)->show();
+        }
+        PlayLayer::onQuit();
     }
 
     void postUpdate(float dt) {
