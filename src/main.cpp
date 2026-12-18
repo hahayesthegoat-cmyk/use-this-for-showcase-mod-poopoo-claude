@@ -31,7 +31,7 @@ struct Bot {
 
     auto pathFor(int id, bool autosave = false) {
         return Mod::get()->getSaveDir() / "macros" /
-            fmt::format(autosave ? "{}.autosave.json" : "{}.json", id);
+            fmt::format("{}{}.json", id, autosave ? ".autosave" : "");
     }
 
     bool save(int id, bool autosave = false) {
