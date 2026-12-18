@@ -29,7 +29,7 @@ struct Bot {
         return b;
     }
 
-    std::filesystem::path pathFor(int id) {
+    auto pathFor(int id) {
         return Mod::get()->getSaveDir() / "macros" / fmt::format("{}.json", id);
     }
 
