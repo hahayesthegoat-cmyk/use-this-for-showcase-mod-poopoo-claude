@@ -114,7 +114,7 @@ class $modify(BotGameLayer, GJBaseGameLayer) {
     // because dt arrives already scaled).
     void update(float dt) {
         auto& b = Bot::get();
-        if (b.state == State::Off || PlayLayer::get() != this) {
+        if (b.state == State::Off || static_cast<GJBaseGameLayer*>(PlayLayer::get()) != static_cast<GJBaseGameLayer*>(this)) {
             GJBaseGameLayer::update(dt);
             return;
         }
