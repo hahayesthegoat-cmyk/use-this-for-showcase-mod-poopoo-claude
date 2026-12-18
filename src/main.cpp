@@ -105,6 +105,31 @@ class $modify(BotGameLayer, GJBaseGameLayer) {
         GJBaseGameLayer::handleButton(down, button, isPlayer1);
     }
 
+    struct Fields {
+        float acc = 0.f;
+    };
+
+    // Lock physics to exact 1/240s steps while the bot is active, so the
+    // replay is deterministic no matter your FPS (speedhack still works,
+    // because dt arrives already scaled).
+    void update(float dt) {
+        auto& b = Bot::get();
+        if (b.state == State::Off || PlayLayer::get() != this) {
+            GJBaseGameLayer::update(dt);
+            return;
+        }
+        constexpr float step = 1.f / 240.f;
+        auto& acc = m_fields->acc;
+        acc += dt;
+        int n = 0;
+        while (acc >= step && n < 16) {
+            GJBaseGameLayer::update(step);
+            acc -= step;
+            n++;
+        }
+        if (n == 16) acc = 0.f; // don't spiral after a lag spike
+    }
+
     // Runs once per physics tick in 2.2091 — perfect for frame-exact playback
     void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         auto& b = Bot::get();
@@ -123,10 +148,62 @@ class $modify(BotGameLayer, GJBaseGameLayer) {
 
 // ---------- Level hooks ----------
 
+struct PlayerSnap {
+    double yVel, fallSpeed, platXVel;
+    float rotation, rotSpeed;
+    CCPoint pos;
+    bool upsideDown, onGround;
+
+    static PlayerSnap take(PlayerObject* p) {
+        return {p->m_yVelocity, p->m_fallSpeed, p->m_platformerXVelocity,
+            p->getRotation(), p->m_rotationSpeed, p->m_position,
+            p->m_isUpsideDown, p->m_isOnGround};
+    }
+    void apply(PlayerObject* p) const {
+        p->m_yVelocity = yVel;
+        p->m_fallSpeed = fallSpeed;
+        p->m_platformerXVelocity = platXVel;
+        p->setRotation(rotation);
+        p->m_rotationSpeed = rotSpeed;
+        p->m_position = pos;
+        p->setPosition(pos);
+        p->m_isUpsideDown = upsideDown;
+        p->m_isOnGround = onGround;
+    }
+};
+
+struct CheckpointSnap {
+    unsigned int frame;
+    PlayerSnap p1, p2;
+};
+
 class $modify(BotPlayLayer, PlayLayer) {
     struct Fields {
         CCLabelBMFont* status = nullptr;
+        std::unordered_map<CheckpointObject*, CheckpointSnap> snaps;
     };
+
+    // Practice fix: GD checkpoints don't restore everything (velocity etc.),
+    // which made recordings drift. Save the exact state and put it back.
+    CheckpointObject* createCheckpoint() {
+        auto cp = PlayLayer::createCheckpoint();
+        if (cp && Bot::get().state == State::Recording) {
+            CheckpointSnap s{m_gameState.m_currentProgress, PlayerSnap::take(m_player1), {}};
+            if (m_player2) s.p2 = PlayerSnap::take(m_player2);
+            m_fields->snaps[cp] = s;
+        }
+        return cp;
+    }
+
+    void loadFromCheckpoint(CheckpointObject* cp) {
+        PlayLayer::loadFromCheckpoint(cp);
+        if (Bot::get().state != State::Recording) return;
+        auto it = m_fields->snaps.find(cp);
+        if (it == m_fields->snaps.end()) return;
+        m_gameState.m_currentProgress = it->second.frame;
+        it->second.p1.apply(m_player1);
+        if (m_player2) it->second.p2.apply(m_player2);
+    }
 
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;

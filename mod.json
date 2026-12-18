@@ -8,7 +8,7 @@
 	},
 	"id": "eternal.showcase-bot",
 	"name": "Eternal Showcase Bot",
-	"version": "v1.2.0",
+	"version": "v1.3.0",
 	"developer": "eternal",
 	"description": "Record and play back macros to showcase levels.",
 	"settings": {
